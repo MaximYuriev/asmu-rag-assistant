@@ -1,0 +1,51 @@
+services:
+  assistant_db:
+    container_name: assistant_db
+    image: postgres:17.5
+    env_file: ".env"
+    volumes:
+      - assistant_pgdata:/var/lib/postgres/assistant
+
+  assistant_backend:
+    container_name: assistant_backend
+    build: "./backend"
+    env_file: ".env"
+    ports:
+      - "8000:8000"
+
+  assistant_bot:
+    container_name: assistant_bot
+    build: "./bot"
+    env_file: ".env"
+
+  assistant-file-storage:
+    container_name: assistant-file-storage
+    image: minio/minio:latest
+    ports:
+      - ${S3_PORT}:${S3_PORT}
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_USER}
+      MINIO_ROOT_PASSWORD: ${S3_PASSWORD}
+      MINIO_ADDRESS: :${S3_PORT}
+      MINIO_CONSOLE_ADDRESS: :9001
+    volumes:
+      - minio_data:/data
+    entrypoint: minio server /data
+
+  create-buckets:
+    container_name: create-buckets
+    image: minio/mc
+    depends_on:
+      - assistant-file-storage
+    entrypoint: >
+      /bin/bash -c "
+      sleep 3;
+      /usr/bin/mc alias set myminio http://assistant-file-storage:${S3_PORT} ${S3_USER} ${S3_PASSWORD};
+      /usr/bin/mc mb myminio/${S3_BUCKET};
+      exit 0;
+      "
+
+volumes:
+  minio_data:
+  assistant_pgdata:
