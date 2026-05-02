@@ -16,6 +16,8 @@ docker compose up -d --build
 docker exec -it assistant_backend alembic upgrade head
 ```
 
+После этого документацию к API будет доступна по адресу `http://localhost:8000/docs`
+
 ## Backend для ASMU RAG-ассистента
 
 ***
